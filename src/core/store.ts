@@ -1,5 +1,5 @@
 import type { LifeRecord, ItemStatus } from "../types";
-import { cloneRecord, isCalendarDay, isTimestamp, hasCycle } from "./records";
+import { cloneRecord, isCalendarDay, isTimestamp } from "./records";
 
 interface StoreEnvelope { version: 1; records: LifeRecord[]; savedAt: string }
 type Listener = (records: readonly LifeRecord[]) => void;
@@ -269,45 +269,16 @@ export class RecordStore {
         return normalizeStoredRecords(fallback);
       }
 
-      const records: LifeRecord[] = [];
-      const ids = new Set<string>();
+      const validated: LifeRecord[] = [];
       for (const item of envelope.records) {
         if (!isStoredRecord(item)) {
           removeStored();
           return normalizeStoredRecords(fallback);
         }
-        const record = cloneRecord(item as LifeRecord);
-        if (ids.has(record.id)) {
-          removeStored();
-          return normalizeStoredRecords(fallback);
-        }
-        ids.add(record.id);
-        records.push(record);
+        validated.push(cloneRecord(item as LifeRecord));
       }
 
-      for (const record of records) {
-        if (record.dependsOn !== undefined && !ids.has(record.dependsOn)) {
-          removeStored();
-          return normalizeStoredRecords(fallback);
-        }
-        if (record.parentId !== undefined && !ids.has(record.parentId)) {
-          removeStored();
-          return normalizeStoredRecords(fallback);
-        }
-        if (record.dependsOn === record.id || record.parentId === record.id) {
-          removeStored();
-          return normalizeStoredRecords(fallback);
-        }
-      }
-
-      const parentTargets = new Map(records.map((record) => [record.id, record.parentId]));
-      const dependencyTargets = new Map(records.map((record) => [record.id, record.dependsOn]));
-      if (hasCycle(parentTargets) || hasCycle(dependencyTargets)) {
-        removeStored();
-        return normalizeStoredRecords(fallback);
-      }
-
-      return records;
+      return normalizeStoredRecords(validated);
     } catch {
       try {
         if (typeof localStorage !== "undefined") localStorage.removeItem(this.key);
