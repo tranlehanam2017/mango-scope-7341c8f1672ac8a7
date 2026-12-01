@@ -237,6 +237,16 @@ export class RecordStore {
   }
 
   private read(fallback: readonly LifeRecord[]): LifeRecord[] {
+    const normalizeFallback = (): LifeRecord[] => {
+      if (!Array.isArray(fallback)) return [];
+      const validated: LifeRecord[] = [];
+      for (const item of fallback) {
+        if (!isStoredRecord(item)) continue;
+        validated.push(cloneRecord(item as LifeRecord));
+      }
+      return normalizeStoredRecords(validated);
+    };
+
     const removeStored = () => {
       try {
         if (typeof localStorage !== "undefined") localStorage.removeItem(this.key);
@@ -246,34 +256,34 @@ export class RecordStore {
     };
 
     try {
-      if (typeof localStorage === "undefined") return normalizeStoredRecords(fallback);
+      if (typeof localStorage === "undefined") return normalizeFallback();
       const raw = localStorage.getItem(this.key);
-      if (raw === null) return normalizeStoredRecords(fallback);
+      if (raw === null) return normalizeFallback();
 
       let parsed: unknown;
       try {
         parsed = JSON.parse(raw);
       } catch {
         removeStored();
-        return normalizeStoredRecords(fallback);
+        return normalizeFallback();
       }
 
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
         removeStored();
-        return normalizeStoredRecords(fallback);
+        return normalizeFallback();
       }
 
       const envelope = parsed as { version?: unknown; records?: unknown };
       if (envelope.version !== 1 || !Array.isArray(envelope.records)) {
         removeStored();
-        return normalizeStoredRecords(fallback);
+        return normalizeFallback();
       }
 
       const validated: LifeRecord[] = [];
       for (const item of envelope.records) {
         if (!isStoredRecord(item)) {
           removeStored();
-          return normalizeStoredRecords(fallback);
+          return normalizeFallback();
         }
         validated.push(cloneRecord(item as LifeRecord));
       }
@@ -286,7 +296,7 @@ export class RecordStore {
         /* ignore storage cleanup failures */
       }
     }
-    return normalizeStoredRecords(fallback);
+    return normalizeFallback();
   }
 
   private commit(): void {
@@ -305,9 +315,11 @@ export class RecordStore {
 }
 
 export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeRecord[] {
+  if (!Array.isArray(records)) return [];
   const ids = new Set<string>();
   const cloned: LifeRecord[] = [];
   for (const record of records) {
+    if (!isStoredRecord(record)) continue;
     if (ids.has(record.id)) continue;
     ids.add(record.id);
     cloned.push(cloneRecord(record));
