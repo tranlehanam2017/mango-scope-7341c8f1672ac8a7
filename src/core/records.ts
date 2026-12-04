@@ -39,9 +39,10 @@ export function isTimestamp(value: unknown): value is string {
 export function hasCycle(targets: Map<string, string | undefined>): boolean {
   if (!(targets instanceof Map)) return false;
   for (const start of targets.keys()) {
+    if (typeof start !== "string" || start.length === 0) continue;
     const seen = new Set<string>([start]);
-    let cursor = targets.get(start);
-    while (cursor) {
+    let cursor: unknown = targets.get(start);
+    while (typeof cursor === "string" && cursor.length > 0) {
       if (seen.has(cursor)) return true;
       seen.add(cursor);
       cursor = targets.get(cursor);
