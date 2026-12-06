@@ -225,13 +225,14 @@ export class RecordStore {
   private wouldCreateCycle(id: string, targetId: string, relation: "dependsOn" | "parentId"): boolean {
     const field = relation === "dependsOn" ? "dependsOn" : "parentId";
     const seen = new Set<string>();
-    let cursor: string | undefined = targetId;
-    while (cursor) {
+    let cursor: unknown = targetId;
+    while (typeof cursor === "string" && cursor.length > 0) {
       if (cursor === id) return true;
       if (seen.has(cursor)) return false;
       seen.add(cursor);
       const record = this.records.find((item) => item.id === cursor);
-      cursor = record ? record[field] : undefined;
+      const next = record ? record[field] : undefined;
+      cursor = typeof next === "string" ? next : undefined;
     }
     return false;
   }
@@ -346,12 +347,13 @@ export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeReco
         const target = record[field];
         if (target === undefined) continue;
         const seen = new Set<string>([record.id]);
-        let cursor: string | undefined = target;
+        let cursor: unknown = target;
         let cyclic = false;
-        while (cursor) {
+        while (typeof cursor === "string" && cursor.length > 0) {
           if (seen.has(cursor)) { cyclic = true; break; }
           seen.add(cursor);
-          cursor = cloned.find((item) => item.id === cursor)?.[field];
+          const next = cloned.find((item) => item.id === cursor)?.[field];
+          cursor = typeof next === "string" ? next : undefined;
         }
         if (cyclic) {
           record[field] = undefined;

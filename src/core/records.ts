@@ -36,7 +36,7 @@ export function isTimestamp(value: unknown): value is string {
   return parsed.toISOString() === canonical;
 }
 
-export function hasCycle(targets: Map<string, string | undefined>): boolean {
+export function hasCycle(targets: ReadonlyMap<string, string | undefined>): boolean {
   if (!(targets instanceof Map)) return false;
   for (const start of targets.keys()) {
     if (typeof start !== "string" || start.length === 0) continue;
