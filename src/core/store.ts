@@ -1,12 +1,12 @@
-import type { LifeRecord, ItemStatus } from "../types";
-import { cloneRecord, isCalendarDay, isTimestamp } from "./records";
+import type { LifeRecord, ItemStatus } from '../types';
+import { cloneRecord, isCalendarDay, isTimestamp } from './records';
 
 interface StoreEnvelope { version: 1; records: LifeRecord[]; savedAt: string }
 type Listener = (records: readonly LifeRecord[]) => void;
 
-const VALID_STATUSES: readonly ItemStatus[] = ["planned", "active", "stale", "done", "archived"];
-const ENERGY_LEVELS = ["high", "medium", "low"];
-const TIMES_OF_DAY = ["morning", "afternoon", "evening"];
+const VALID_STATUSES: readonly ItemStatus[] = ['planned', 'active', 'stale', 'done', 'archived'];
+const ENERGY_LEVELS = ['high', 'medium', 'low'];
+const TIMES_OF_DAY = ['morning', 'afternoon', 'evening'];
 const MAX_ID_LENGTH = 120;
 
 export class RecordStore {
@@ -21,13 +21,13 @@ export class RecordStore {
   all(): readonly LifeRecord[] { return this.records.map((item) => cloneRecord(item)); }
 
   get(id: string): LifeRecord | undefined {
-    if (typeof id !== "string" || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return undefined;
+    if (typeof id !== 'string' || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return undefined;
     const found = this.records.find((item) => item.id === id);
     return found ? cloneRecord(found) : undefined;
   }
 
   has(id: string): boolean {
-    if (typeof id !== "string" || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return false;
+    if (typeof id !== 'string' || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return false;
     return this.records.some((item) => item.id === id);
   }
 
@@ -54,10 +54,10 @@ export class RecordStore {
     if (next.parentId !== undefined && !this.records.some((item) => item.id === next.parentId)) {
       next.parentId = undefined;
     }
-    if (next.dependsOn !== undefined && this.wouldCreateCycle(next.id, next.dependsOn, "dependsOn")) {
+    if (next.dependsOn !== undefined && this.wouldCreateCycle(next.id, next.dependsOn, 'dependsOn')) {
       next.dependsOn = undefined;
     }
-    if (next.parentId !== undefined && this.wouldCreateCycle(next.id, next.parentId, "parentId")) {
+    if (next.parentId !== undefined && this.wouldCreateCycle(next.id, next.parentId, 'parentId')) {
       next.parentId = undefined;
     }
 
@@ -72,22 +72,23 @@ export class RecordStore {
   }
 
   transitionStatus(id: string, newStatus: ItemStatus): void {
-    if (typeof id !== "string" || id.trim().length < 1 || id.length > MAX_ID_LENGTH || !VALID_STATUSES.includes(newStatus)) return;
+    if (typeof id !== 'string' || id.trim().length < 1 || id.length > MAX_ID_LENGTH || !VALID_STATUSES.includes(newStatus)) return;
     const at = this.records.findIndex((item) => item.id === id);
     if (at === -1) return;
 
     this.undoStack = this.records.map((item) => cloneRecord(item));
-    this.records[at] = {
-      ...cloneRecord(this.records[at]),
-      status: newStatus,
-      updatedAt: new Date().toISOString(),
-    };
+    const now = new Date().toISOString();
+    this.records = this.records.map((item, index) => (
+      index === at
+        ? { ...cloneRecord(item), status: newStatus, updatedAt: now }
+        : cloneRecord(item)
+    ));
     this.commit();
   }
 
   transitionStatuses(ids: readonly string[], newStatus: ItemStatus): void {
     if (!Array.isArray(ids) || ids.length === 0 ||
-        !ids.every((id) => typeof id === "string" && id.trim().length > 0 && id.length <= MAX_ID_LENGTH) ||
+        !ids.every((id) => typeof id === 'string' && id.trim().length > 0 && id.length <= MAX_ID_LENGTH) ||
         !VALID_STATUSES.includes(newStatus)) return;
     const uniqueIds = [...new Set(ids)];
     const idSet = new Set(uniqueIds);
@@ -105,7 +106,7 @@ export class RecordStore {
   }
 
   postpone(id: string, newDueDate: string): void {
-    if (typeof id !== "string" || id.trim().length < 1 || id.length > MAX_ID_LENGTH || !isCalendarDay(newDueDate)) return;
+    if (typeof id !== 'string' || id.trim().length < 1 || id.length > MAX_ID_LENGTH || !isCalendarDay(newDueDate)) return;
     const at = this.records.findIndex((item) => item.id === id);
     if (at === -1) return;
 
@@ -120,8 +121,8 @@ export class RecordStore {
   }
 
   setDependency(id: string, dependsOnId: string | null): void {
-    if (typeof id !== "string" || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return;
-    if (dependsOnId !== null && (typeof dependsOnId !== "string" || dependsOnId.trim().length < 1 || dependsOnId.length > MAX_ID_LENGTH)) return;
+    if (typeof id !== 'string' || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return;
+    if (dependsOnId !== null && (typeof dependsOnId !== 'string' || dependsOnId.trim().length < 1 || dependsOnId.length > MAX_ID_LENGTH)) return;
 
     const at = this.records.findIndex((item) => item.id === id);
     if (at === -1) return;
@@ -129,7 +130,7 @@ export class RecordStore {
     const normalized = dependsOnId ?? undefined;
     if (normalized === id) return;
     if (normalized !== undefined && !this.records.some((item) => item.id === normalized)) return;
-    if (normalized !== undefined && this.wouldCreateCycle(id, normalized, "dependsOn")) return;
+    if (normalized !== undefined && this.wouldCreateCycle(id, normalized, 'dependsOn')) return;
     if ((this.records[at].dependsOn ?? undefined) === normalized) return;
 
     this.undoStack = this.records.map((item) => cloneRecord(item));
@@ -142,8 +143,8 @@ export class RecordStore {
   }
 
   setParent(id: string, parentId: string | null): void {
-    if (typeof id !== "string" || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return;
-    if (parentId !== null && (typeof parentId !== "string" || parentId.trim().length < 1 || parentId.length > MAX_ID_LENGTH)) return;
+    if (typeof id !== 'string' || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return;
+    if (parentId !== null && (typeof parentId !== 'string' || parentId.trim().length < 1 || parentId.length > MAX_ID_LENGTH)) return;
 
     const at = this.records.findIndex((item) => item.id === id);
     if (at === -1) return;
@@ -151,7 +152,7 @@ export class RecordStore {
     const normalized = parentId ?? undefined;
     if (normalized === id) return;
     if (normalized !== undefined && !this.records.some((item) => item.id === normalized)) return;
-    if (normalized !== undefined && this.wouldCreateCycle(id, normalized, "parentId")) return;
+    if (normalized !== undefined && this.wouldCreateCycle(id, normalized, 'parentId')) return;
     if ((this.records[at].parentId ?? undefined) === normalized) return;
 
     this.undoStack = this.records.map((item) => cloneRecord(item));
@@ -165,7 +166,7 @@ export class RecordStore {
 
   removeMany(ids: readonly string[]): void {
     if (!Array.isArray(ids) || ids.length === 0 ||
-        !ids.every((id) => typeof id === "string" && id.trim().length > 0 && id.length <= MAX_ID_LENGTH)) return;
+        !ids.every((id) => typeof id === 'string' && id.trim().length > 0 && id.length <= MAX_ID_LENGTH)) return;
     const idSet = new Set(ids);
     const originalLength = this.records.length;
     const snapshot = this.records.map((item) => cloneRecord(item));
@@ -200,7 +201,7 @@ export class RecordStore {
   }
 
   remove(id: string): void {
-    if (typeof id !== "string" || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return;
+    if (typeof id !== 'string' || id.trim().length < 1 || id.length > MAX_ID_LENGTH) return;
     this.removeMany([id]);
   }
 
@@ -222,17 +223,17 @@ export class RecordStore {
     this.commit();
   }
 
-  private wouldCreateCycle(id: string, targetId: string, relation: "dependsOn" | "parentId"): boolean {
-    const field = relation === "dependsOn" ? "dependsOn" : "parentId";
+  private wouldCreateCycle(id: string, targetId: string, relation: 'dependsOn' | 'parentId'): boolean {
+    const field = relation === 'dependsOn' ? 'dependsOn' : 'parentId';
     const seen = new Set<string>();
     let cursor: unknown = targetId;
-    while (typeof cursor === "string" && cursor.length > 0) {
+    while (typeof cursor === 'string' && cursor.length > 0) {
       if (cursor === id) return true;
       if (seen.has(cursor)) return false;
       seen.add(cursor);
       const record = this.records.find((item) => item.id === cursor);
       const next = record ? record[field] : undefined;
-      cursor = typeof next === "string" ? next : undefined;
+      cursor = typeof next === 'string' ? next : undefined;
     }
     return false;
   }
@@ -250,14 +251,14 @@ export class RecordStore {
 
     const removeStored = () => {
       try {
-        if (typeof localStorage !== "undefined") localStorage.removeItem(this.key);
+        if (typeof localStorage !== 'undefined') localStorage.removeItem(this.key);
       } catch {
         /* ignore storage cleanup failures */
       }
     };
 
     try {
-      if (typeof localStorage === "undefined") return normalizeFallback();
+      if (typeof localStorage === 'undefined') return normalizeFallback();
       const raw = localStorage.getItem(this.key);
       if (raw === null) return normalizeFallback();
 
@@ -269,7 +270,7 @@ export class RecordStore {
         return normalizeFallback();
       }
 
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         removeStored();
         return normalizeFallback();
       }
@@ -292,7 +293,7 @@ export class RecordStore {
       return normalizeStoredRecords(validated);
     } catch {
       try {
-        if (typeof localStorage !== "undefined") localStorage.removeItem(this.key);
+        if (typeof localStorage !== 'undefined') localStorage.removeItem(this.key);
       } catch {
         /* ignore storage cleanup failures */
       }
@@ -307,7 +308,7 @@ export class RecordStore {
       savedAt: new Date().toISOString(),
     };
     try {
-      if (typeof localStorage !== "undefined") localStorage.setItem(this.key, JSON.stringify(envelope));
+      if (typeof localStorage !== 'undefined') localStorage.setItem(this.key, JSON.stringify(envelope));
     } catch {
       /* persistence is best-effort; listeners still receive the in-memory state */
     }
@@ -339,7 +340,7 @@ export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeReco
     if (record.parentId !== undefined && !ids.has(record.parentId)) record.parentId = undefined;
   }
 
-  const breakCycles = (field: "dependsOn" | "parentId"): void => {
+  const breakCycles = (field: 'dependsOn' | 'parentId'): void => {
     let changed = true;
     while (changed) {
       changed = false;
@@ -349,11 +350,11 @@ export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeReco
         const seen = new Set<string>([record.id]);
         let cursor: unknown = target;
         let cyclic = false;
-        while (typeof cursor === "string" && cursor.length > 0) {
+        while (typeof cursor === 'string' && cursor.length > 0) {
           if (seen.has(cursor)) { cyclic = true; break; }
           seen.add(cursor);
           const next = cloned.find((item) => item.id === cursor)?.[field];
-          cursor = typeof next === "string" ? next : undefined;
+          cursor = typeof next === 'string' ? next : undefined;
         }
         if (cyclic) {
           record[field] = undefined;
@@ -362,48 +363,48 @@ export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeReco
       }
     }
   };
-  breakCycles("dependsOn");
-  breakCycles("parentId");
+  breakCycles('dependsOn');
+  breakCycles('parentId');
   return cloned;
 }
 
 export function isStoredRecord(value: unknown): value is LifeRecord {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const raw = value as Record<string, unknown>;
-  if (typeof raw.id !== "string" || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) return false;
-  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.length > 100) return false;
-  if (typeof raw.category !== "string" || raw.category.trim().length < 1) return false;
+  if (typeof raw.id !== 'string' || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) return false;
+  if (typeof raw.title !== 'string' || raw.title.trim().length < 1 || raw.title.length > 100) return false;
+  if (typeof raw.category !== 'string' || raw.category.trim().length < 1) return false;
   if (!isCalendarDay(raw.dueDate)) return false;
-  if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) return false;
-  if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) return false;
-  if (typeof raw.status !== "string" || !VALID_STATUSES.includes(raw.status as ItemStatus)) return false;
-  if (typeof raw.notes !== "string" || raw.notes.length > 600) return false;
+  if (typeof raw.effort !== 'number' || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) return false;
+  if (typeof raw.impact !== 'number' || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) return false;
+  if (typeof raw.status !== 'string' || !VALID_STATUSES.includes(raw.status as ItemStatus)) return false;
+  if (typeof raw.notes !== 'string' || raw.notes.length > 600) return false;
   if (!isTimestamp(raw.createdAt) || !isTimestamp(raw.updatedAt)) return false;
 
   if (raw.dependsOn !== undefined && raw.dependsOn !== null) {
-    if (typeof raw.dependsOn !== "string" || raw.dependsOn.trim().length < 1 || raw.dependsOn.length > MAX_ID_LENGTH) return false;
+    if (typeof raw.dependsOn !== 'string' || raw.dependsOn.trim().length < 1 || raw.dependsOn.length > MAX_ID_LENGTH) return false;
   }
   if (raw.parentId !== undefined && raw.parentId !== null) {
-    if (typeof raw.parentId !== "string" || raw.parentId.trim().length < 1 || raw.parentId.length > MAX_ID_LENGTH) return false;
+    if (typeof raw.parentId !== 'string' || raw.parentId.trim().length < 1 || raw.parentId.length > MAX_ID_LENGTH) return false;
   }
   if (raw.impactDimensions !== undefined && raw.impactDimensions !== null) {
-    if (!raw.impactDimensions || typeof raw.impactDimensions !== "object" || Array.isArray(raw.impactDimensions)) return false;
+    if (!raw.impactDimensions || typeof raw.impactDimensions !== 'object' || Array.isArray(raw.impactDimensions)) return false;
     if (Object.keys(raw.impactDimensions).length > 50) return false;
     for (const [key, value] of Object.entries(raw.impactDimensions)) {
       if (key.trim().length < 1 || key.length > 80) return false;
-      if (typeof value !== "number" || !Number.isFinite(value) || value < -1000 || value > 1000) return false;
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < -1000 || value > 1000) return false;
     }
   }
   if (raw.preferredEnergy !== undefined && raw.preferredEnergy !== null) {
-    if (typeof raw.preferredEnergy !== "string" || !ENERGY_LEVELS.includes(raw.preferredEnergy)) return false;
+    if (typeof raw.preferredEnergy !== 'string' || !ENERGY_LEVELS.includes(raw.preferredEnergy)) return false;
   }
   if (raw.preferredTime !== undefined && raw.preferredTime !== null) {
-    if (typeof raw.preferredTime !== "string" || !TIMES_OF_DAY.includes(raw.preferredTime)) return false;
+    if (typeof raw.preferredTime !== 'string' || !TIMES_OF_DAY.includes(raw.preferredTime)) return false;
   }
   if (raw.postponedCount !== undefined && raw.postponedCount !== null) {
-    if (typeof raw.postponedCount !== "number" || !Number.isInteger(raw.postponedCount) || raw.postponedCount < 0) return false;
+    if (typeof raw.postponedCount !== 'number' || !Number.isInteger(raw.postponedCount) || raw.postponedCount < 0) return false;
   }
   return true;
 }
 
-export { cloneRecord } from "./records";
+export { cloneRecord } from './records';
