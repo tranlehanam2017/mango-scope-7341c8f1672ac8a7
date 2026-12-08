@@ -64,9 +64,9 @@ export class RecordStore {
     const at = this.records.findIndex((item) => item.id === next.id);
     this.undoStack = this.records.map((item) => cloneRecord(item));
     if (at >= 0) {
-      this.records[at] = next;
+      this.records = this.records.map((item, index) => (index === at ? next : cloneRecord(item)));
     } else {
-      this.records.push(next);
+      this.records = [...this.records.map((item) => cloneRecord(item)), next];
     }
     this.commit();
   }
@@ -111,12 +111,15 @@ export class RecordStore {
     if (at === -1) return;
 
     this.undoStack = this.records.map((item) => cloneRecord(item));
-    this.records[at] = {
+    const updated = {
       ...cloneRecord(this.records[at]),
       dueDate: newDueDate,
       postponedCount: (this.records[at].postponedCount || 0) + 1,
       updatedAt: new Date().toISOString(),
     };
+    this.records = this.records.map((item, index) => (
+      index === at ? updated : cloneRecord(item)
+    ));
     this.commit();
   }
 
@@ -134,11 +137,14 @@ export class RecordStore {
     if ((this.records[at].dependsOn ?? undefined) === normalized) return;
 
     this.undoStack = this.records.map((item) => cloneRecord(item));
-    this.records[at] = {
+    const updated = {
       ...cloneRecord(this.records[at]),
       dependsOn: normalized,
       updatedAt: new Date().toISOString(),
     };
+    this.records = this.records.map((item, index) => (
+      index === at ? updated : cloneRecord(item)
+    ));
     this.commit();
   }
 
@@ -156,11 +162,14 @@ export class RecordStore {
     if ((this.records[at].parentId ?? undefined) === normalized) return;
 
     this.undoStack = this.records.map((item) => cloneRecord(item));
-    this.records[at] = {
+    const updated = {
       ...cloneRecord(this.records[at]),
       parentId: normalized,
       updatedAt: new Date().toISOString(),
     };
+    this.records = this.records.map((item, index) => (
+      index === at ? updated : cloneRecord(item)
+    ));
     this.commit();
   }
 
