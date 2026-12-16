@@ -32,8 +32,13 @@ export class RecordStore {
   }
 
   subscribe(listener: Listener): () => void {
+    if (typeof listener !== 'function') return () => {};
     this.listeners.add(listener);
-    listener(this.all());
+    try {
+      listener(this.all());
+    } catch {
+      /* listener errors must not break subscription setup */
+    }
     return () => this.listeners.delete(listener);
   }
 
@@ -321,7 +326,13 @@ export class RecordStore {
     } catch {
       /* persistence is best-effort; listeners still receive the in-memory state */
     }
-    for (const listener of this.listeners) listener(this.all());
+    for (const listener of this.listeners) {
+      try {
+        listener(this.all());
+      } catch {
+        /* a faulty subscriber must not interrupt the remaining subscribers */
+      }
+    }
   }
 }
 
