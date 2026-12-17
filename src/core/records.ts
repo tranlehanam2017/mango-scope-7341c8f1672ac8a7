@@ -12,8 +12,14 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
     notes: record.notes,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    dependsOn: record.dependsOn == null ? undefined : record.dependsOn,
-    parentId: record.parentId == null ? undefined : record.parentId,
+    dependsOn:
+      typeof record.dependsOn === "string" && record.dependsOn.trim().length > 0
+        ? record.dependsOn
+        : undefined,
+    parentId:
+      typeof record.parentId === "string" && record.parentId.trim().length > 0
+        ? record.parentId
+        : undefined,
     impactDimensions: record.impactDimensions == null ? undefined : { ...record.impactDimensions },
     preferredEnergy: record.preferredEnergy == null ? undefined : record.preferredEnergy,
     preferredTime: record.preferredTime == null ? undefined : record.preferredTime,
@@ -36,7 +42,7 @@ export function isTimestamp(value: unknown): value is string {
   return parsed.toISOString() === canonical;
 }
 
-export function hasCycle(targets: ReadonlyMap<string, string | undefined>): boolean {
+export function hasCycle(targets: ReadonlyMap<unknown, unknown>): boolean {
   if (!(targets instanceof Map)) return false;
   for (const start of targets.keys()) {
     if (typeof start !== "string" || start.length === 0) continue;

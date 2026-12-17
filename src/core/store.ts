@@ -238,6 +238,7 @@ export class RecordStore {
   }
 
   private wouldCreateCycle(id: string, targetId: string, relation: 'dependsOn' | 'parentId'): boolean {
+    if (typeof targetId !== 'string' || targetId.trim().length === 0) return false;
     const field = relation === 'dependsOn' ? 'dependsOn' : 'parentId';
     const seen = new Set<string>();
     let cursor: unknown = targetId;
@@ -354,6 +355,8 @@ export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeReco
     if (record.preferredEnergy == null) record.preferredEnergy = undefined;
     if (record.preferredTime == null) record.preferredTime = undefined;
     if (record.postponedCount == null) record.postponedCount = undefined;
+    if (typeof record.dependsOn === 'string' && record.dependsOn.trim().length === 0) record.dependsOn = undefined;
+    if (typeof record.parentId === 'string' && record.parentId.trim().length === 0) record.parentId = undefined;
     if (record.dependsOn === record.id) record.dependsOn = undefined;
     if (record.parentId === record.id) record.parentId = undefined;
     if (record.dependsOn !== undefined && !ids.has(record.dependsOn)) record.dependsOn = undefined;
