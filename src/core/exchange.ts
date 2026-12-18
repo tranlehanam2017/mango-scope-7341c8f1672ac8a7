@@ -120,7 +120,7 @@ export function exportJson(records: readonly LifeRecord[]): string {
 }
 
 function csvEscape(value: string): string {
-  if (/[",\n\r]/.test(value)) {
+  if (/[",\r\n]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }
   return value;
