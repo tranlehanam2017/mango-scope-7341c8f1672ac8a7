@@ -103,4 +103,13 @@ describe("RecordStore", () => {
     expect(store.get("b")?.status).toBe("done");
     expect(store.get("c")?.status).toBe("planned");
   });
+
+  it("notifies every subscriber when one throws", () => {
+    const store = new RecordStore("store-test-listener-isolation", []);
+    let goodCalls = 0;
+    store.subscribe(() => { throw new Error("boom"); });
+    store.subscribe(() => { goodCalls += 1; });
+    store.upsert(rec());
+    expect(goodCalls).toBeGreaterThanOrEqual(1);
+  });
 });

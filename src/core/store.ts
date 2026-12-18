@@ -327,7 +327,7 @@ export class RecordStore {
     } catch {
       /* persistence is best-effort; listeners still receive the in-memory state */
     }
-    for (const listener of this.listeners) {
+    for (const listener of [...this.listeners]) {
       try {
         listener(this.all());
       } catch {
