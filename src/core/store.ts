@@ -1,5 +1,5 @@
 import type { LifeRecord, ItemStatus } from '../types';
-import { cloneRecord, isCalendarDay, isTimestamp } from './records';
+import { cloneRecord, isCalendarDay, isTimestamp, isSafeObjectKey } from './records';
 
 interface StoreEnvelope { version: 1; records: LifeRecord[]; savedAt: string }
 type Listener = (records: readonly LifeRecord[]) => void;
@@ -414,6 +414,7 @@ export function isStoredRecord(value: unknown): value is LifeRecord {
     if (!raw.impactDimensions || typeof raw.impactDimensions !== 'object' || Array.isArray(raw.impactDimensions)) return false;
     if (Object.keys(raw.impactDimensions).length > 50) return false;
     for (const [key, value] of Object.entries(raw.impactDimensions)) {
+      if (!isSafeObjectKey(key)) return false;
       if (key.trim().length < 1 || key.length > 80) return false;
       if (typeof value !== 'number' || !Number.isFinite(value) || value < -1000 || value > 1000) return false;
     }

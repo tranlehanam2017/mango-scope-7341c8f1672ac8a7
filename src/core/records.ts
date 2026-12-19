@@ -1,5 +1,11 @@
 import type { LifeRecord } from "../types";
 
+const DANGEROUS_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+export function isSafeObjectKey(key: string): boolean {
+  return typeof key === "string" && key.trim().length > 0 && !DANGEROUS_OBJECT_KEYS.has(key);
+}
+
 export function cloneRecord(record: LifeRecord): LifeRecord {
   return {
     id: record.id,
@@ -20,7 +26,12 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
       typeof record.parentId === "string" && record.parentId.trim().length > 0
         ? record.parentId
         : undefined,
-    impactDimensions: record.impactDimensions == null ? undefined : { ...record.impactDimensions },
+    impactDimensions:
+      record.impactDimensions == null
+        ? undefined
+        : Object.fromEntries(
+            Object.entries(record.impactDimensions).filter(([key]) => isSafeObjectKey(key)),
+          ),
     preferredEnergy: record.preferredEnergy == null ? undefined : record.preferredEnergy,
     preferredTime: record.preferredTime == null ? undefined : record.preferredTime,
     postponedCount: record.postponedCount == null ? undefined : record.postponedCount,
