@@ -393,6 +393,8 @@ export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeReco
 
 export function isStoredRecord(value: unknown): value is LifeRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return false;
   const raw = value as Record<string, unknown>;
   if (typeof raw.id !== 'string' || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) return false;
   if (typeof raw.title !== 'string' || raw.title.trim().length < 1 || raw.title.length > 100) return false;
@@ -412,6 +414,8 @@ export function isStoredRecord(value: unknown): value is LifeRecord {
   }
   if (raw.impactDimensions !== undefined && raw.impactDimensions !== null) {
     if (!raw.impactDimensions || typeof raw.impactDimensions !== 'object' || Array.isArray(raw.impactDimensions)) return false;
+    const dimProto = Object.getPrototypeOf(raw.impactDimensions);
+    if (dimProto !== Object.prototype && dimProto !== null) return false;
     if (Object.keys(raw.impactDimensions).length > 50) return false;
     for (const [key, value] of Object.entries(raw.impactDimensions)) {
       if (!isSafeObjectKey(key)) return false;
