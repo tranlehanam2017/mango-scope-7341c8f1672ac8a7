@@ -290,6 +290,12 @@ export class RecordStore {
         return normalizeFallback();
       }
 
+      const envelopeProto = Object.getPrototypeOf(parsed);
+      if (envelopeProto !== Object.prototype && envelopeProto !== null) {
+        removeStored();
+        return normalizeFallback();
+      }
+
       const envelope = parsed as { version?: unknown; records?: unknown };
       if (envelope.version !== 1 || !Array.isArray(envelope.records)) {
         removeStored();

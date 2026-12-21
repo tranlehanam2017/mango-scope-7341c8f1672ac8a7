@@ -63,6 +63,10 @@ export function importJson(raw: string, theme: ThemeConfig): LifeRecord[] {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("invalid backup envelope");
   }
+  const envelopeProto = Object.getPrototypeOf(parsed);
+  if (envelopeProto !== Object.prototype && envelopeProto !== null) {
+    throw new Error("invalid backup envelope");
+  }
   const envelope = parsed as { schema?: unknown; records?: unknown };
   if (envelope.schema !== 1) {
     throw new Error("unsupported schema version");
