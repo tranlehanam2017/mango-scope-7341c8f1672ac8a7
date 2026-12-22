@@ -1,6 +1,6 @@
 import type { LifeRecord } from "../types";
 import type { ThemeConfig } from "../types";
-import { cloneRecord, isCalendarDay, isTimestamp, hasCycle, isSafeObjectKey } from "./records";
+import { cloneRecord, isCalendarDay, isTimestamp, hasCycle, isSafeObjectKey, isPlainObject } from "./records";
 
 export { revisionLedger, type RevisionLedger } from "../generated/revision-ledger";
 
@@ -10,10 +10,8 @@ const ENERGY_LEVELS = ["high", "medium", "low"] as const;
 const TIMES_OF_DAY = ["morning", "afternoon", "evening"] as const;
 
 function isImportedRecord(value: unknown, theme: ThemeConfig): value is LifeRecord {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return false;
-  const raw = value as Record<string, unknown>;
+  if (!isPlainObject(value)) return false;
+  const raw = value;
   if (typeof raw.id !== "string" || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) return false;
   if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.length > 100) return false;
   if (typeof raw.category !== "string" || raw.category.trim().length < 1 || !theme.categories.includes(raw.category)) return false;
@@ -31,11 +29,9 @@ function isImportedRecord(value: unknown, theme: ThemeConfig): value is LifeReco
     if (typeof raw.parentId !== "string" || raw.parentId.trim().length < 1 || raw.parentId.length > MAX_ID_LENGTH) return false;
   }
   if (raw.impactDimensions !== undefined && raw.impactDimensions !== null) {
-    if (!raw.impactDimensions || typeof raw.impactDimensions !== "object" || Array.isArray(raw.impactDimensions)) return false;
-    const dimProto = Object.getPrototypeOf(raw.impactDimensions);
-    if (dimProto !== Object.prototype && dimProto !== null) return false;
+    if (!isPlainObject(raw.impactDimensions)) return false;
     if (Object.keys(raw.impactDimensions).length > 50) return false;
-    for (const [key, val] of Object.entries(raw.impactDimensions as Record<string, unknown>)) {
+    for (const [key, val] of Object.entries(raw.impactDimensions)) {
       if (!isSafeObjectKey(key)) return false;
       if (key.trim().length < 1 || key.length > 80) return false;
       if (typeof val !== "number" || !Number.isFinite(val) || val < -1000 || val > 1000) return false;
@@ -60,11 +56,7 @@ export function importJson(raw: string, theme: ThemeConfig): LifeRecord[] {
   } catch {
     throw new Error("invalid JSON");
   }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("invalid backup envelope");
-  }
-  const envelopeProto = Object.getPrototypeOf(parsed);
-  if (envelopeProto !== Object.prototype && envelopeProto !== null) {
+  if (!isPlainObject(parsed)) {
     throw new Error("invalid backup envelope");
   }
   const envelope = parsed as { schema?: unknown; records?: unknown };

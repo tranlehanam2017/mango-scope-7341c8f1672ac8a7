@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cloneRecord, hasCycle, isCalendarDay, isTimestamp } from "../src/core/records";
+import { cloneRecord, hasCycle, isCalendarDay, isPlainObject, isTimestamp } from "../src/core/records";
 import type { LifeRecord } from "../src/types";
 
 const record = (overrides: Partial<LifeRecord> = {}): LifeRecord => ({
@@ -50,5 +50,13 @@ describe("record helpers", () => {
     expect(isTimestamp("2026-08-20T00:00:00Z")).toBe(true);
     expect(isTimestamp("2026-08-20T00:00:00.123Z")).toBe(true);
     expect(isTimestamp("2026-02-30T00:00:00Z")).toBe(false);
+  });
+
+  it("recognizes plain objects", () => {
+    expect(isPlainObject({})).toBe(true);
+    expect(isPlainObject(Object.create(null))).toBe(true);
+    expect(isPlainObject([])).toBe(false);
+    expect(isPlainObject(null)).toBe(false);
+    expect(isPlainObject("object")).toBe(false);
   });
 });

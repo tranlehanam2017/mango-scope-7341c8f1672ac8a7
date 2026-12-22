@@ -1,5 +1,5 @@
 import type { LifeRecord, ItemStatus } from '../types';
-import { cloneRecord, isCalendarDay, isTimestamp, isSafeObjectKey } from './records';
+import { cloneRecord, isCalendarDay, isTimestamp, isSafeObjectKey, isPlainObject } from './records';
 
 interface StoreEnvelope { version: 1; records: LifeRecord[]; savedAt: string }
 type Listener = (records: readonly LifeRecord[]) => void;
@@ -285,13 +285,7 @@ export class RecordStore {
         return normalizeFallback();
       }
 
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        removeStored();
-        return normalizeFallback();
-      }
-
-      const envelopeProto = Object.getPrototypeOf(parsed);
-      if (envelopeProto !== Object.prototype && envelopeProto !== null) {
+      if (!isPlainObject(parsed)) {
         removeStored();
         return normalizeFallback();
       }
@@ -398,10 +392,8 @@ export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeReco
 }
 
 export function isStoredRecord(value: unknown): value is LifeRecord {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return false;
-  const raw = value as Record<string, unknown>;
+  if (!isPlainObject(value)) return false;
+  const raw = value;
   if (typeof raw.id !== 'string' || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) return false;
   if (typeof raw.title !== 'string' || raw.title.trim().length < 1 || raw.title.length > 100) return false;
   if (typeof raw.category !== 'string' || raw.category.trim().length < 1) return false;
@@ -419,9 +411,7 @@ export function isStoredRecord(value: unknown): value is LifeRecord {
     if (typeof raw.parentId !== 'string' || raw.parentId.trim().length < 1 || raw.parentId.length > MAX_ID_LENGTH) return false;
   }
   if (raw.impactDimensions !== undefined && raw.impactDimensions !== null) {
-    if (!raw.impactDimensions || typeof raw.impactDimensions !== 'object' || Array.isArray(raw.impactDimensions)) return false;
-    const dimProto = Object.getPrototypeOf(raw.impactDimensions);
-    if (dimProto !== Object.prototype && dimProto !== null) return false;
+    if (!isPlainObject(raw.impactDimensions)) return false;
     if (Object.keys(raw.impactDimensions).length > 50) return false;
     for (const [key, value] of Object.entries(raw.impactDimensions)) {
       if (!isSafeObjectKey(key)) return false;
