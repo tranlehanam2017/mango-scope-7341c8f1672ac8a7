@@ -33,10 +33,15 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
         ? record.parentId
         : undefined,
     impactDimensions:
-      record.impactDimensions == null
+      record.impactDimensions == null || !isPlainObject(record.impactDimensions)
         ? undefined
         : Object.fromEntries(
-            Object.entries(record.impactDimensions).filter(([key]) => isSafeObjectKey(key)),
+            Object.entries(record.impactDimensions).filter(
+              ([key, value]) =>
+                isSafeObjectKey(key) &&
+                typeof value === "number" &&
+                Number.isFinite(value),
+            ),
           ),
     preferredEnergy: record.preferredEnergy == null ? undefined : record.preferredEnergy,
     preferredTime: record.preferredTime == null ? undefined : record.preferredTime,
