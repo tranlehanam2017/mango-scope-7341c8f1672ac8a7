@@ -1,5 +1,5 @@
 import type { LifeRecord, ItemStatus } from '../types';
-import { cloneRecord, isCalendarDay, isTimestamp, isSafeObjectKey, isPlainObject } from './records';
+import { cloneRecord, isCalendarDay, isTimestamp, isSafeObjectKey, isPlainObject, isImpactDimensions } from './records';
 
 interface StoreEnvelope { version: 1; records: LifeRecord[]; savedAt: string }
 type Listener = (records: readonly LifeRecord[]) => void;
@@ -411,13 +411,7 @@ export function isStoredRecord(value: unknown): value is LifeRecord {
     if (typeof raw.parentId !== 'string' || raw.parentId.trim().length < 1 || raw.parentId.length > MAX_ID_LENGTH) return false;
   }
   if (raw.impactDimensions !== undefined && raw.impactDimensions !== null) {
-    if (!isPlainObject(raw.impactDimensions)) return false;
-    if (Object.keys(raw.impactDimensions).length > 50) return false;
-    for (const [key, value] of Object.entries(raw.impactDimensions)) {
-      if (!isSafeObjectKey(key)) return false;
-      if (key.trim().length < 1 || key.length > 80) return false;
-      if (typeof value !== 'number' || !Number.isFinite(value) || value < -1000 || value > 1000) return false;
-    }
+    if (!isImpactDimensions(raw.impactDimensions)) return false;
   }
   if (raw.preferredEnergy !== undefined && raw.preferredEnergy !== null) {
     if (typeof raw.preferredEnergy !== 'string' || !ENERGY_LEVELS.includes(raw.preferredEnergy)) return false;

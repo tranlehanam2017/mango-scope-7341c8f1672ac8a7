@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cloneRecord, hasCycle, isCalendarDay, isPlainObject, isTimestamp } from "../src/core/records";
+import { cloneRecord, hasCycle, isCalendarDay, isPlainObject, isTimestamp, isImpactDimensions } from "../src/core/records";
 import type { LifeRecord } from "../src/types";
 
 const record = (overrides: Partial<LifeRecord> = {}): LifeRecord => ({
@@ -58,5 +58,24 @@ describe("record helpers", () => {
     expect(isPlainObject([])).toBe(false);
     expect(isPlainObject(null)).toBe(false);
     expect(isPlainObject("object")).toBe(false);
+  });
+
+  it("validates impact dimensions as a plain bounded object", () => {
+    expect(isImpactDimensions({ reach: 2 })).toBe(true);
+    expect(isImpactDimensions(Object.create(null))).toBe(true);
+    expect(isImpactDimensions({ reach: Number.NaN })).toBe(false);
+    expect(isImpactDimensions({ reach: 2000 })).toBe(false);
+    expect(isImpactDimensions({ "": 1 })).toBe(false);
+    expect(isImpactDimensions({ __proto__: 1 })).toBe(false);
+    expect(isImpactDimensions([])).toBe(false);
+    expect(isImpactDimensions(null)).toBe(false);
+  });
+
+  it("filters unsafe or out-of-bounds impact dimensions when cloning", () => {
+    const original = record({
+      impactDimensions: { reach: 2, __proto__: 1, bad: Number.POSITIVE_INFINITY, huge: 5000 } as unknown as Record<string, number>,
+    });
+    const cloned = cloneRecord(original);
+    expect(cloned.impactDimensions).toEqual({ reach: 2 });
   });
 });

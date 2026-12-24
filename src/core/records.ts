@@ -12,6 +12,17 @@ export function isSafeObjectKey(key: string): boolean {
   return typeof key === "string" && key.trim().length > 0 && !DANGEROUS_OBJECT_KEYS.has(key);
 }
 
+export function isImpactDimensions(value: unknown): value is Record<string, number> {
+  if (!isPlainObject(value)) return false;
+  if (Object.keys(value).length > 50) return false;
+  for (const [key, val] of Object.entries(value)) {
+    if (!isSafeObjectKey(key)) return false;
+    if (key.trim().length < 1 || key.length > 80) return false;
+    if (typeof val !== "number" || !Number.isFinite(val) || val < -1000 || val > 1000) return false;
+  }
+  return true;
+}
+
 export function cloneRecord(record: LifeRecord): LifeRecord {
   return {
     id: record.id,
@@ -36,12 +47,18 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
       record.impactDimensions == null || !isPlainObject(record.impactDimensions)
         ? undefined
         : Object.fromEntries(
-            Object.entries(record.impactDimensions).filter(
-              ([key, value]) =>
-                isSafeObjectKey(key) &&
-                typeof value === "number" &&
-                Number.isFinite(value),
-            ),
+            Object.entries(record.impactDimensions)
+              .filter(
+                ([key, value]) =>
+                  isSafeObjectKey(key) &&
+                  key.trim().length > 0 &&
+                  key.length <= 80 &&
+                  typeof value === "number" &&
+                  Number.isFinite(value) &&
+                  value >= -1000 &&
+                  value <= 1000,
+              )
+              .slice(0, 50),
           ),
     preferredEnergy: record.preferredEnergy == null ? undefined : record.preferredEnergy,
     preferredTime: record.preferredTime == null ? undefined : record.preferredTime,

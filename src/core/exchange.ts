@@ -1,6 +1,6 @@
 import type { LifeRecord } from "../types";
 import type { ThemeConfig } from "../types";
-import { cloneRecord, isCalendarDay, isTimestamp, hasCycle, isSafeObjectKey, isPlainObject } from "./records";
+import { cloneRecord, isCalendarDay, isTimestamp, hasCycle, isSafeObjectKey, isPlainObject, isImpactDimensions } from "./records";
 
 export { revisionLedger, type RevisionLedger } from "../generated/revision-ledger";
 
@@ -29,13 +29,7 @@ function isImportedRecord(value: unknown, theme: ThemeConfig): value is LifeReco
     if (typeof raw.parentId !== "string" || raw.parentId.trim().length < 1 || raw.parentId.length > MAX_ID_LENGTH) return false;
   }
   if (raw.impactDimensions !== undefined && raw.impactDimensions !== null) {
-    if (!isPlainObject(raw.impactDimensions)) return false;
-    if (Object.keys(raw.impactDimensions).length > 50) return false;
-    for (const [key, val] of Object.entries(raw.impactDimensions)) {
-      if (!isSafeObjectKey(key)) return false;
-      if (key.trim().length < 1 || key.length > 80) return false;
-      if (typeof val !== "number" || !Number.isFinite(val) || val < -1000 || val > 1000) return false;
-    }
+    if (!isImpactDimensions(raw.impactDimensions)) return false;
   }
   if (raw.preferredEnergy !== undefined && raw.preferredEnergy !== null) {
     if (typeof raw.preferredEnergy !== "string" || !ENERGY_LEVELS.includes(raw.preferredEnergy as (typeof ENERGY_LEVELS)[number])) return false;
