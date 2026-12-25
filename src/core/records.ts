@@ -1,6 +1,8 @@
-import type { LifeRecord } from "../types";
+import type { EnergyLevel, LifeRecord, TimeOfDay } from "../types";
 
 const DANGEROUS_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const ENERGY_LEVELS: readonly EnergyLevel[] = ["high", "medium", "low"];
+const TIMES_OF_DAY: readonly TimeOfDay[] = ["morning", "afternoon", "evening"];
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
@@ -60,9 +62,25 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
               )
               .slice(0, 50),
           ),
-    preferredEnergy: record.preferredEnergy == null ? undefined : record.preferredEnergy,
-    preferredTime: record.preferredTime == null ? undefined : record.preferredTime,
-    postponedCount: record.postponedCount == null ? undefined : record.postponedCount,
+    preferredEnergy:
+      record.preferredEnergy == null ||
+      typeof record.preferredEnergy !== "string" ||
+      !ENERGY_LEVELS.includes(record.preferredEnergy as EnergyLevel)
+        ? undefined
+        : record.preferredEnergy,
+    preferredTime:
+      record.preferredTime == null ||
+      typeof record.preferredTime !== "string" ||
+      !TIMES_OF_DAY.includes(record.preferredTime as TimeOfDay)
+        ? undefined
+        : record.preferredTime,
+    postponedCount:
+      record.postponedCount == null ||
+      typeof record.postponedCount !== "number" ||
+      !Number.isInteger(record.postponedCount) ||
+      record.postponedCount < 0
+        ? undefined
+        : record.postponedCount,
   };
 }
 
