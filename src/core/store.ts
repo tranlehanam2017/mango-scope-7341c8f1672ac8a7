@@ -1,5 +1,5 @@
 import type { LifeRecord, ItemStatus } from '../types';
-import { cloneRecord, isCalendarDay, isTimestamp, isSafeObjectKey, isPlainObject, isImpactDimensions } from './records';
+import { cloneRecord, isCalendarDay, isTimestamp, isSafeObjectKey, isPlainObject, isImpactDimensions, isLifeRecord } from './records';
 
 interface StoreEnvelope { version: 1; records: LifeRecord[]; savedAt: string }
 type Listener = (records: readonly LifeRecord[]) => void;
@@ -8,6 +8,8 @@ const VALID_STATUSES: readonly ItemStatus[] = ['planned', 'active', 'stale', 'do
 const ENERGY_LEVELS = ['high', 'medium', 'low'];
 const TIMES_OF_DAY = ['morning', 'afternoon', 'evening'];
 const MAX_ID_LENGTH = 120;
+
+export const isStoredRecord = isLifeRecord;
 
 export class RecordStore {
   private readonly listeners = new Set<Listener>();
@@ -389,40 +391,6 @@ export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeReco
   breakCycles('dependsOn');
   breakCycles('parentId');
   return cloned;
-}
-
-export function isStoredRecord(value: unknown): value is LifeRecord {
-  if (!isPlainObject(value)) return false;
-  const raw = value;
-  if (typeof raw.id !== 'string' || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) return false;
-  if (typeof raw.title !== 'string' || raw.title.trim().length < 1 || raw.title.length > 100) return false;
-  if (typeof raw.category !== 'string' || raw.category.trim().length < 1) return false;
-  if (!isCalendarDay(raw.dueDate)) return false;
-  if (typeof raw.effort !== 'number' || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) return false;
-  if (typeof raw.impact !== 'number' || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) return false;
-  if (typeof raw.status !== 'string' || !VALID_STATUSES.includes(raw.status as ItemStatus)) return false;
-  if (typeof raw.notes !== 'string' || raw.notes.length > 600) return false;
-  if (!isTimestamp(raw.createdAt) || !isTimestamp(raw.updatedAt)) return false;
-
-  if (raw.dependsOn !== undefined && raw.dependsOn !== null) {
-    if (typeof raw.dependsOn !== 'string' || raw.dependsOn.trim().length < 1 || raw.dependsOn.length > MAX_ID_LENGTH) return false;
-  }
-  if (raw.parentId !== undefined && raw.parentId !== null) {
-    if (typeof raw.parentId !== 'string' || raw.parentId.trim().length < 1 || raw.parentId.length > MAX_ID_LENGTH) return false;
-  }
-  if (raw.impactDimensions !== undefined && raw.impactDimensions !== null) {
-    if (!isImpactDimensions(raw.impactDimensions)) return false;
-  }
-  if (raw.preferredEnergy !== undefined && raw.preferredEnergy !== null) {
-    if (typeof raw.preferredEnergy !== 'string' || !ENERGY_LEVELS.includes(raw.preferredEnergy)) return false;
-  }
-  if (raw.preferredTime !== undefined && raw.preferredTime !== null) {
-    if (typeof raw.preferredTime !== 'string' || !TIMES_OF_DAY.includes(raw.preferredTime)) return false;
-  }
-  if (raw.postponedCount !== undefined && raw.postponedCount !== null) {
-    if (typeof raw.postponedCount !== 'number' || !Number.isInteger(raw.postponedCount) || raw.postponedCount < 0) return false;
-  }
-  return true;
 }
 
 export { cloneRecord } from './records';

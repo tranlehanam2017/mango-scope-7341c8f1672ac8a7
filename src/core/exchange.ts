@@ -1,46 +1,12 @@
 import type { LifeRecord } from "../types";
 import type { ThemeConfig } from "../types";
-import { cloneRecord, isCalendarDay, isTimestamp, hasCycle, isSafeObjectKey, isPlainObject, isImpactDimensions } from "./records";
+import { cloneRecord, hasCycle, isPlainObject, isLifeRecord } from "./records";
 
 export { revisionLedger, type RevisionLedger } from "../generated/revision-ledger";
 
-const MAX_ID_LENGTH = 120;
-const VALID_STATUSES = ["planned", "active", "stale", "done", "archived"] as const;
-const ENERGY_LEVELS = ["high", "medium", "low"] as const;
-const TIMES_OF_DAY = ["morning", "afternoon", "evening"] as const;
-
 function isImportedRecord(value: unknown, theme: ThemeConfig): value is LifeRecord {
-  if (!isPlainObject(value)) return false;
-  const raw = value;
-  if (typeof raw.id !== "string" || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) return false;
-  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.length > 100) return false;
-  if (typeof raw.category !== "string" || raw.category.trim().length < 1 || !theme.categories.includes(raw.category)) return false;
-  if (!isCalendarDay(raw.dueDate)) return false;
-  if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) return false;
-  if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) return false;
-  if (typeof raw.status !== "string" || !VALID_STATUSES.includes(raw.status as (typeof VALID_STATUSES)[number])) return false;
-  if (typeof raw.notes !== "string" || raw.notes.length > 600) return false;
-  if (!isTimestamp(raw.createdAt) || !isTimestamp(raw.updatedAt)) return false;
-
-  if (raw.dependsOn !== undefined && raw.dependsOn !== null) {
-    if (typeof raw.dependsOn !== "string" || raw.dependsOn.trim().length < 1 || raw.dependsOn.length > MAX_ID_LENGTH) return false;
-  }
-  if (raw.parentId !== undefined && raw.parentId !== null) {
-    if (typeof raw.parentId !== "string" || raw.parentId.trim().length < 1 || raw.parentId.length > MAX_ID_LENGTH) return false;
-  }
-  if (raw.impactDimensions !== undefined && raw.impactDimensions !== null) {
-    if (!isImpactDimensions(raw.impactDimensions)) return false;
-  }
-  if (raw.preferredEnergy !== undefined && raw.preferredEnergy !== null) {
-    if (typeof raw.preferredEnergy !== "string" || !ENERGY_LEVELS.includes(raw.preferredEnergy as (typeof ENERGY_LEVELS)[number])) return false;
-  }
-  if (raw.preferredTime !== undefined && raw.preferredTime !== null) {
-    if (typeof raw.preferredTime !== "string" || !TIMES_OF_DAY.includes(raw.preferredTime as (typeof TIMES_OF_DAY)[number])) return false;
-  }
-  if (raw.postponedCount !== undefined && raw.postponedCount !== null) {
-    if (typeof raw.postponedCount !== "number" || !Number.isInteger(raw.postponedCount) || raw.postponedCount < 0) return false;
-  }
-  return true;
+  if (!isLifeRecord(value)) return false;
+  return theme.categories.includes((value as LifeRecord).category);
 }
 
 export function importJson(raw: string, theme: ThemeConfig): LifeRecord[] {

@@ -1,8 +1,10 @@
-import type { EnergyLevel, LifeRecord, TimeOfDay } from "../types";
+import type { EnergyLevel, ItemStatus, LifeRecord, TimeOfDay } from "../types";
 
 const DANGEROUS_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const ENERGY_LEVELS: readonly EnergyLevel[] = ["high", "medium", "low"];
 const TIMES_OF_DAY: readonly TimeOfDay[] = ["morning", "afternoon", "evening"];
+const MAX_ID_LENGTH = 120;
+const VALID_STATUSES: readonly ItemStatus[] = ["planned", "active", "stale", "done", "archived"];
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
@@ -25,7 +27,44 @@ export function isImpactDimensions(value: unknown): value is Record<string, numb
   return true;
 }
 
+export function isLifeRecord(value: unknown): value is LifeRecord {
+  if (!isPlainObject(value)) return false;
+  const raw = value;
+  if (typeof raw.id !== "string" || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) return false;
+  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.length > 100) return false;
+  if (typeof raw.category !== "string" || raw.category.trim().length < 1) return false;
+  if (!isCalendarDay(raw.dueDate)) return false;
+  if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) return false;
+  if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) return false;
+  if (typeof raw.status !== "string" || !VALID_STATUSES.includes(raw.status as ItemStatus)) return false;
+  if (typeof raw.notes !== "string" || raw.notes.length > 600) return false;
+  if (!isTimestamp(raw.createdAt) || !isTimestamp(raw.updatedAt)) return false;
+
+  if (raw.dependsOn !== undefined && raw.dependsOn !== null) {
+    if (typeof raw.dependsOn !== "string" || raw.dependsOn.trim().length < 1 || raw.dependsOn.length > MAX_ID_LENGTH) return false;
+  }
+  if (raw.parentId !== undefined && raw.parentId !== null) {
+    if (typeof raw.parentId !== "string" || raw.parentId.trim().length < 1 || raw.parentId.length > MAX_ID_LENGTH) return false;
+  }
+  if (raw.impactDimensions !== undefined && raw.impactDimensions !== null) {
+    if (!isImpactDimensions(raw.impactDimensions)) return false;
+  }
+  if (raw.preferredEnergy !== undefined && raw.preferredEnergy !== null) {
+    if (typeof raw.preferredEnergy !== "string" || !ENERGY_LEVELS.includes(raw.preferredEnergy as EnergyLevel)) return false;
+  }
+  if (raw.preferredTime !== undefined && raw.preferredTime !== null) {
+    if (typeof raw.preferredTime !== "string" || !TIMES_OF_DAY.includes(raw.preferredTime as TimeOfDay)) return false;
+  }
+  if (raw.postponedCount !== undefined && raw.postponedCount !== null) {
+    if (typeof raw.postponedCount !== "number" || !Number.isInteger(raw.postponedCount) || raw.postponedCount < 0) return false;
+  }
+  return true;
+}
+
 export function cloneRecord(record: LifeRecord): LifeRecord {
+  if (!isPlainObject(record)) {
+    throw new Error("record must be a plain object");
+  }
   return {
     id: record.id,
     title: record.title,
