@@ -65,30 +65,84 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
   if (!isPlainObject(record)) {
     throw new Error("record must be a plain object");
   }
+  const raw = record as Record<string, unknown>;
+
+  if (typeof raw.id !== "string" || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) {
+    throw new Error("record must have a valid id");
+  }
+  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.length > 100) {
+    throw new Error("record must have a valid title");
+  }
+  if (typeof raw.category !== "string" || raw.category.trim().length < 1) {
+    throw new Error("record must have a valid category");
+  }
+  if (!isCalendarDay(raw.dueDate)) {
+    throw new Error("record must have a valid due date");
+  }
+  if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) {
+    throw new Error("record must have a valid effort");
+  }
+  if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) {
+    throw new Error("record must have a valid impact");
+  }
+  if (typeof raw.status !== "string" || !VALID_STATUSES.includes(raw.status as ItemStatus)) {
+    throw new Error("record must have a valid status");
+  }
+  if (typeof raw.notes !== "string" || raw.notes.length > 600) {
+    throw new Error("record must have valid notes");
+  }
+  if (!isTimestamp(raw.createdAt) || !isTimestamp(raw.updatedAt)) {
+    throw new Error("record must have valid timestamps");
+  }
+
+  const dependsOn =
+    typeof raw.dependsOn === "string" &&
+    raw.dependsOn.trim().length > 0 &&
+    raw.dependsOn.length <= MAX_ID_LENGTH
+      ? raw.dependsOn
+      : undefined;
+  const parentId =
+    typeof raw.parentId === "string" &&
+    raw.parentId.trim().length > 0 &&
+    raw.parentId.length <= MAX_ID_LENGTH
+      ? raw.parentId
+      : undefined;
+
+  const preferredEnergy =
+    typeof raw.preferredEnergy === "string" &&
+    ENERGY_LEVELS.includes(raw.preferredEnergy as EnergyLevel)
+      ? (raw.preferredEnergy as EnergyLevel)
+      : undefined;
+  const preferredTime =
+    typeof raw.preferredTime === "string" &&
+    TIMES_OF_DAY.includes(raw.preferredTime as TimeOfDay)
+      ? (raw.preferredTime as TimeOfDay)
+      : undefined;
+  const postponedCount =
+    typeof raw.postponedCount === "number" &&
+    Number.isInteger(raw.postponedCount) &&
+    raw.postponedCount >= 0
+      ? raw.postponedCount
+      : undefined;
+
   return {
-    id: record.id,
-    title: record.title,
-    category: record.category,
-    dueDate: record.dueDate,
-    effort: record.effort,
-    impact: record.impact,
-    status: record.status,
-    notes: record.notes,
-    createdAt: record.createdAt,
-    updatedAt: record.updatedAt,
-    dependsOn:
-      typeof record.dependsOn === "string" && record.dependsOn.trim().length > 0
-        ? record.dependsOn
-        : undefined,
-    parentId:
-      typeof record.parentId === "string" && record.parentId.trim().length > 0
-        ? record.parentId
-        : undefined,
+    id: raw.id,
+    title: raw.title,
+    category: raw.category,
+    dueDate: raw.dueDate,
+    effort: raw.effort,
+    impact: raw.impact,
+    status: raw.status as ItemStatus,
+    notes: raw.notes,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    dependsOn,
+    parentId,
     impactDimensions:
-      record.impactDimensions == null || !isPlainObject(record.impactDimensions)
+      raw.impactDimensions == null || !isPlainObject(raw.impactDimensions)
         ? undefined
         : Object.fromEntries(
-            Object.entries(record.impactDimensions)
+            Object.entries(raw.impactDimensions)
               .filter(
                 ([key, value]) =>
                   isSafeObjectKey(key) &&
@@ -101,25 +155,9 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
               )
               .slice(0, 50),
           ),
-    preferredEnergy:
-      record.preferredEnergy == null ||
-      typeof record.preferredEnergy !== "string" ||
-      !ENERGY_LEVELS.includes(record.preferredEnergy as EnergyLevel)
-        ? undefined
-        : record.preferredEnergy,
-    preferredTime:
-      record.preferredTime == null ||
-      typeof record.preferredTime !== "string" ||
-      !TIMES_OF_DAY.includes(record.preferredTime as TimeOfDay)
-        ? undefined
-        : record.preferredTime,
-    postponedCount:
-      record.postponedCount == null ||
-      typeof record.postponedCount !== "number" ||
-      !Number.isInteger(record.postponedCount) ||
-      record.postponedCount < 0
-        ? undefined
-        : record.postponedCount,
+    preferredEnergy,
+    preferredTime,
+    postponedCount,
   };
 }
 

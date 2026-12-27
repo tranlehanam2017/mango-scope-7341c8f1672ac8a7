@@ -27,6 +27,33 @@ describe("record helpers", () => {
     expect(cloned.impactDimensions?.reach).toBe(2);
   });
 
+  it("rejects non-plain inputs when cloning", () => {
+    expect(() => cloneRecord(null as never)).toThrow();
+    expect(() => cloneRecord([] as never)).toThrow();
+    expect(() => cloneRecord("record" as never)).toThrow();
+  });
+
+  it("rejects invalid required fields when cloning", () => {
+    expect(() => cloneRecord({ ...record(), title: "" } as LifeRecord)).toThrow();
+    expect(() => cloneRecord({ ...record(), effort: 0 } as LifeRecord)).toThrow();
+    expect(() => cloneRecord({ ...record(), createdAt: "yesterday" } as LifeRecord)).toThrow();
+  });
+
+  it("drops invalid optional fields when cloning", () => {
+    const cloned = cloneRecord(
+      record({
+        dependsOn: "   ",
+        parentId: "x".repeat(200),
+        preferredEnergy: "loud" as LifeRecord["preferredEnergy"],
+        postponedCount: -1,
+      }),
+    );
+    expect(cloned.dependsOn).toBeUndefined();
+    expect(cloned.parentId).toBeUndefined();
+    expect(cloned.preferredEnergy).toBeUndefined();
+    expect(cloned.postponedCount).toBeUndefined();
+  });
+
   it("detects dependency cycles", () => {
     const targets = new Map([
       ["a", "b"],
