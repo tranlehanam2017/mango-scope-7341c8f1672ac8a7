@@ -1,13 +1,8 @@
 import type { LifeRecord, ItemStatus } from '../types';
-import { cloneRecord, isCalendarDay, isTimestamp, isSafeObjectKey, isPlainObject, isImpactDimensions, isLifeRecord } from './records';
+import { cloneRecord, isCalendarDay, isTimestamp, isPlainObject, isLifeRecord, VALID_STATUSES, MAX_ID_LENGTH } from './records';
 
 interface StoreEnvelope { version: 1; records: LifeRecord[]; savedAt: string }
 type Listener = (records: readonly LifeRecord[]) => void;
-
-const VALID_STATUSES: readonly ItemStatus[] = ['planned', 'active', 'stale', 'done', 'archived'];
-const ENERGY_LEVELS = ['high', 'medium', 'low'];
-const TIMES_OF_DAY = ['morning', 'afternoon', 'evening'];
-const MAX_ID_LENGTH = 120;
 
 export const isStoredRecord = isLifeRecord;
 
