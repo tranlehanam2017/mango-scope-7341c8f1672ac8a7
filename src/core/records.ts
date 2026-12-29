@@ -1,10 +1,10 @@
 import type { EnergyLevel, ItemStatus, LifeRecord, TimeOfDay } from "../types";
 
 const DANGEROUS_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const ENERGY_LEVELS: readonly EnergyLevel[] = ["high", "medium", "low"];
-const TIMES_OF_DAY: readonly TimeOfDay[] = ["morning", "afternoon", "evening"];
-const MAX_ID_LENGTH = 120;
-const VALID_STATUSES: readonly ItemStatus[] = ["planned", "active", "stale", "done", "archived"];
+export const ENERGY_LEVELS: readonly EnergyLevel[] = ["high", "medium", "low"];
+export const TIMES_OF_DAY: readonly TimeOfDay[] = ["morning", "afternoon", "evening"];
+export const MAX_ID_LENGTH = 120;
+export const VALID_STATUSES: readonly ItemStatus[] = ["planned", "active", "stale", "done", "archived"];
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
