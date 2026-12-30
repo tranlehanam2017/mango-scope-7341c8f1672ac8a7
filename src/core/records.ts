@@ -6,6 +6,18 @@ export const TIMES_OF_DAY: readonly TimeOfDay[] = ["morning", "afternoon", "even
 export const MAX_ID_LENGTH = 120;
 export const VALID_STATUSES: readonly ItemStatus[] = ["planned", "active", "stale", "done", "archived"];
 
+// Centralized record validation bounds (also consumed by store/import code).
+export const MAX_TITLE_LENGTH = 100;
+export const MAX_NOTES_LENGTH = 600;
+export const MIN_EFFORT = 1;
+export const MAX_EFFORT = 480;
+export const MIN_IMPACT = 1;
+export const MAX_IMPACT = 5;
+export const MAX_IMPACT_DIMENSIONS = 50;
+export const MAX_IMPACT_DIMENSION_KEY_LENGTH = 80;
+export const MIN_IMPACT_DIMENSION_VALUE = -1000;
+export const MAX_IMPACT_DIMENSION_VALUE = 1000;
+
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   const prototype = Object.getPrototypeOf(value);
@@ -18,11 +30,11 @@ export function isSafeObjectKey(key: string): boolean {
 
 export function isImpactDimensions(value: unknown): value is Record<string, number> {
   if (!isPlainObject(value)) return false;
-  if (Object.keys(value).length > 50) return false;
+  if (Object.keys(value).length > MAX_IMPACT_DIMENSIONS) return false;
   for (const [key, val] of Object.entries(value)) {
     if (!isSafeObjectKey(key)) return false;
-    if (key.trim().length < 1 || key.length > 80) return false;
-    if (typeof val !== "number" || !Number.isFinite(val) || val < -1000 || val > 1000) return false;
+    if (key.trim().length < 1 || key.length > MAX_IMPACT_DIMENSION_KEY_LENGTH) return false;
+    if (typeof val !== "number" || !Number.isFinite(val) || val < MIN_IMPACT_DIMENSION_VALUE || val > MAX_IMPACT_DIMENSION_VALUE) return false;
   }
   return true;
 }
@@ -31,13 +43,13 @@ export function isLifeRecord(value: unknown): value is LifeRecord {
   if (!isPlainObject(value)) return false;
   const raw = value;
   if (typeof raw.id !== "string" || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) return false;
-  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.length > 100) return false;
+  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.length > MAX_TITLE_LENGTH) return false;
   if (typeof raw.category !== "string" || raw.category.trim().length < 1) return false;
   if (!isCalendarDay(raw.dueDate)) return false;
-  if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) return false;
-  if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) return false;
+  if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < MIN_EFFORT || raw.effort > MAX_EFFORT) return false;
+  if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < MIN_IMPACT || raw.impact > MAX_IMPACT) return false;
   if (typeof raw.status !== "string" || !VALID_STATUSES.includes(raw.status as ItemStatus)) return false;
-  if (typeof raw.notes !== "string" || raw.notes.length > 600) return false;
+  if (typeof raw.notes !== "string" || raw.notes.length > MAX_NOTES_LENGTH) return false;
   if (!isTimestamp(raw.createdAt) || !isTimestamp(raw.updatedAt)) return false;
 
   if (raw.dependsOn !== undefined && raw.dependsOn !== null) {
@@ -70,7 +82,7 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
   if (typeof raw.id !== "string" || raw.id.trim().length < 1 || raw.id.length > MAX_ID_LENGTH) {
     throw new Error("record must have a valid id");
   }
-  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.length > 100) {
+  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.length > MAX_TITLE_LENGTH) {
     throw new Error("record must have a valid title");
   }
   if (typeof raw.category !== "string" || raw.category.trim().length < 1) {
@@ -79,16 +91,16 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
   if (!isCalendarDay(raw.dueDate)) {
     throw new Error("record must have a valid due date");
   }
-  if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) {
+  if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < MIN_EFFORT || raw.effort > MAX_EFFORT) {
     throw new Error("record must have a valid effort");
   }
-  if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) {
+  if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < MIN_IMPACT || raw.impact > MAX_IMPACT) {
     throw new Error("record must have a valid impact");
   }
   if (typeof raw.status !== "string" || !VALID_STATUSES.includes(raw.status as ItemStatus)) {
     throw new Error("record must have a valid status");
   }
-  if (typeof raw.notes !== "string" || raw.notes.length > 600) {
+  if (typeof raw.notes !== "string" || raw.notes.length > MAX_NOTES_LENGTH) {
     throw new Error("record must have valid notes");
   }
   if (!isTimestamp(raw.createdAt) || !isTimestamp(raw.updatedAt)) {
@@ -147,13 +159,13 @@ export function cloneRecord(record: LifeRecord): LifeRecord {
                 ([key, value]) =>
                   isSafeObjectKey(key) &&
                   key.trim().length > 0 &&
-                  key.length <= 80 &&
+                  key.length <= MAX_IMPACT_DIMENSION_KEY_LENGTH &&
                   typeof value === "number" &&
                   Number.isFinite(value) &&
-                  value >= -1000 &&
-                  value <= 1000,
+                  value >= MIN_IMPACT_DIMENSION_VALUE &&
+                  value <= MAX_IMPACT_DIMENSION_VALUE,
               )
-              .slice(0, 50),
+              .slice(0, MAX_IMPACT_DIMENSIONS),
           ),
     preferredEnergy,
     preferredTime,
