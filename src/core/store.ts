@@ -1,5 +1,5 @@
 import type { LifeRecord, ItemStatus } from '../types';
-import { cloneRecord, isCalendarDay, isTimestamp, isPlainObject, isLifeRecord, VALID_STATUSES, MAX_ID_LENGTH } from './records';
+import { cloneRecord, isCalendarDay, isPlainObject, isLifeRecord, VALID_STATUSES, MAX_ID_LENGTH } from './records';
 
 interface StoreEnvelope { version: 1; records: LifeRecord[]; savedAt: string }
 type Listener = (records: readonly LifeRecord[]) => void;
@@ -388,4 +388,4 @@ export function normalizeStoredRecords(records: readonly LifeRecord[]): LifeReco
   return cloned;
 }
 
-export { cloneRecord } from './records';
+export * from './records';
