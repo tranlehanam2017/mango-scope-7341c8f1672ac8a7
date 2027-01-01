@@ -112,7 +112,8 @@ export const toJson = exportJson;
 export const toCsv = exportCsv;
 
 export function downloadText(filename: string, content: string, mimeType = "text/plain"): void {
-  if (typeof document === "undefined" || typeof URL === "undefined") return;
+  if (typeof document === "undefined" || typeof URL === "undefined" || typeof Blob === "undefined") return;
+  if (typeof URL.createObjectURL !== "function" || typeof document.createElement !== "function") return;
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
